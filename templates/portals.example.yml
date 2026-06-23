@@ -1251,6 +1251,27 @@ tracked_companies:
     notes: "Istanbul. E-commerce marketplace (Doğuş Group)."
     enabled: false
 
+  # -- China job boards (websearch; Boss直聘 / 猎聘) --
+  # These sites are login-walled and anti-bot, so the zero-token HTTP providers
+  # cannot reach them. This path uses the LLM agent's WebSearch (modes/scan.md
+  # Level 3) — it costs tokens and has lower hit-rate on Chinese sites. Use
+  # Chinese-language role keywords. enabled:false — turn on per your search.
+  # ⚠️ ToS: query a search engine, not the portal API; self-use, low frequency.
+
+  - name: Boss直聘 (AI/Backend)
+    careers_url: https://www.zhipin.com/
+    scan_method: websearch
+    scan_query: 'site:zhipin.com (算法工程师 OR 后端工程师 OR 机器学习 OR "AI") 北京'
+    enabled: false
+    notes: "Boss直聘 via WebSearch. Tailor keywords/city. Not zero-token (agent runs WebSearch + Playwright liveness)."
+
+  - name: 猎聘 (AI/Backend)
+    careers_url: https://www.liepin.com/
+    scan_method: websearch
+    scan_query: 'site:liepin.com (算法工程师 OR 后端工程师 OR 机器学习 OR "AI")'
+    enabled: false
+    notes: "猎聘 via WebSearch. Tailor keywords/city. Not zero-token (agent runs WebSearch + Playwright liveness)."
+
 # ── Job Boards ────────────────────────────────────────────────────────
 # Multi-employer aggregators. Unlike tracked_companies (one entry = one employer),
 # job boards return offers from many companies in a single API call.

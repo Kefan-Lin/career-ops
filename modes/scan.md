@@ -147,6 +147,25 @@ The `search_queries` with `site:` filters cover portals transversally (all Ashby
 
 Levels are additive — they are executed in order, and results are merged and deduplicated. Companies in `local_parser_ok` **do not** go through Levels 1 or 2; in Level 3, they only contribute transversal discovery (other companies on the same portal).
 
+#### China job boards (Boss直聘 / 猎聘)
+
+Boss直聘 (`zhipin.com`) and 猎聘 (`liepin.com`) are login-walled and heavily
+anti-bot, so the zero-token providers cannot reach them. Discover roles through the
+`scan_method: websearch` path instead (see `templates/portals.example.yml`):
+
+- **Use Chinese-language keywords** in `scan_query` (e.g. `算法工程师`, `后端工程师`,
+  `机器学习`). English-only queries miss most Chinese postings.
+- **Scope with `site:`** — `site:zhipin.com` / `site:liepin.com`, optionally a city
+  (`北京`, `上海`).
+- **Login walls:** many detail pages require login; liveness verification (step 7.5)
+  may classify them as `uncertain`. That is expected — treat hits as leads to verify.
+- **Stale cache:** search-engine snapshots of these portals lag; do not assume a hit
+  is live until Playwright confirms it.
+- **Cost:** this path is **not** zero-token — the agent runs WebSearch + Playwright.
+  For zero-token automated scraping with your own logged-in session, wire your own
+  scraper through the `local-parser` provider (a `parser:` entry in `portals.yml`;
+  see the local-parser examples in `templates/portals.example.yml`).
+
 ## Workflow
 
 1. **Read Configuration**: `portals.yml`
