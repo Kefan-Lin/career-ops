@@ -871,6 +871,18 @@ try {
   fail(`China local-parser portals wiring test crashed: ${e.message}`);
 }
 
+// China local-parser docs (Path B)
+if (fileExists('docs/scrapers/china-local-parser.md')) {
+  const d = readFile('docs/scrapers/china-local-parser.md');
+  if (d.includes('ZHIPIN_COOKIE') && d.includes('LIEPIN_COOKIE') && d.toLowerCase().includes('playwright')) {
+    pass('china local-parser docs cover cookie env vars + Playwright setup');
+  } else {
+    fail('china local-parser docs must cover ZHIPIN_COOKIE/LIEPIN_COOKIE + Playwright');
+  }
+} else {
+  fail('docs/scrapers/china-local-parser.md is missing');
+}
+
 // Reverse-scan SSRF guard: a constructed careers_url must resolve to the ATS's own host.
 try {
   const { entryOnHost } = await import(pathToFileURL(join(ROOT, 'scan-ats-full.mjs')).href);
