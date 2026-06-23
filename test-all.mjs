@@ -799,6 +799,111 @@ try {
   fail(`local-parser hardening tests crashed: ${e.message}`);
 }
 
+// China local-parser scraper integration (Path B)
+try {
+  const localParser = (await import(pathToFileURL(join(ROOT, 'providers/local-parser.mjs')).href)).default;
+  const fixtureEntry = {
+    name: '示例科技',
+    careers_url: 'https://www.zhipin.com/',
+    parser: { command: 'node', script: 'scripts/scrapers/__fixtures__/mock-china-jobs.mjs' },
+  };
+  const jobs = await localParser.fetch(fixtureEntry);
+
+  if (Array.isArray(jobs) && jobs.length === 2) {
+    pass('china local-parser fixture: fetch() returns 2 normalized jobs');
+  } else {
+    fail(`china local-parser fixture: expected 2 jobs, got ${Array.isArray(jobs) ? jobs.length : typeof jobs}`);
+  }
+
+  const first = jobs[0] || {};
+  if (first.url === 'https://www.zhipin.com/job_detail/abc123.html') {
+    pass('china local-parser fixture: relative url resolved against careers_url');
+  } else {
+    fail(`china local-parser fixture: bad url resolution → ${first.url}`);
+  }
+
+  if (first.company === '示例科技' && (jobs[1] || {}).company === '示例科技') {
+    pass('china local-parser fixture: empty company falls back to entry name');
+  } else {
+    fail(`china local-parser fixture: company fallback incorrect → ${first.company} / ${(jobs[1]||{}).company}`);
+  }
+} catch (e) {
+  fail(`china local-parser fixture test crashed: ${e.message}`);
+}
+
+// China scrapers degrade gracefully without a cookie (no Playwright needed) (Path B)
+for (const script of ['scripts/scrapers/zhipin-scraper.mjs', 'scripts/scrapers/liepin-scraper.mjs']) {
+  try {
+    const out = execFileSync(NODE, [script], {
+      cwd: ROOT, encoding: 'utf8', timeout: 20000,
+      stdio: ['ignore', 'pipe', 'ignore'], // capture stdout only; ignore the stderr warning
+      env: { ...process.env, ZHIPIN_COOKIE: '', LIEPIN_COOKIE: '' },
+    });
+    const parsed = JSON.parse(out);
+    if (Array.isArray(parsed) && parsed.length === 0) {
+      pass(`${script} emits [] without a cookie (graceful no-op, no Playwright)`);
+    } else {
+      fail(`${script} should emit [] without a cookie, got: ${String(out).slice(0, 80)}`);
+    }
+  } catch (e) {
+    fail(`${script} crashed without a cookie: ${e.message}`);
+  }
+}
+
+// China local-parser portals example wiring (Path B)
+try {
+  const yaml = (await import('js-yaml')).default;
+  const cfg = yaml.load(readFile('templates/portals.example.yml')) || {};
+  const tracked = Array.isArray(cfg.tracked_companies) ? cfg.tracked_companies : [];
+  const zhi = tracked.find(e => e?.parser?.script === 'scripts/scrapers/zhipin-scraper.mjs');
+  const lie = tracked.find(e => e?.parser?.script === 'scripts/scrapers/liepin-scraper.mjs');
+  if (zhi && zhi.parser.command === 'node' && zhi.enabled === false) {
+    pass('portals example: Boss直聘 local-parser entry wired (node, disabled by default)');
+  } else {
+    fail('portals example: missing Boss直聘 local-parser entry (command:node, enabled:false)');
+  }
+  if (lie && lie.parser.command === 'node' && lie.enabled === false) {
+    pass('portals example: 猎聘 local-parser entry wired (node, disabled by default)');
+  } else {
+    fail('portals example: missing 猎聘 local-parser entry (command:node, enabled:false)');
+  }
+} catch (e) {
+  fail(`China local-parser portals wiring test crashed: ${e.message}`);
+}
+
+// China local-parser docs (Path B)
+if (fileExists('docs/scrapers/china-local-parser.md')) {
+  const d = readFile('docs/scrapers/china-local-parser.md');
+  if (d.includes('ZHIPIN_COOKIE') && d.includes('LIEPIN_COOKIE') && d.toLowerCase().includes('playwright')) {
+    pass('china local-parser docs cover cookie env vars + Playwright setup');
+  } else {
+    fail('china local-parser docs must cover ZHIPIN_COOKIE/LIEPIN_COOKIE + Playwright');
+  }
+} else {
+  fail('docs/scrapers/china-local-parser.md is missing');
+}
+
+// China titles survive the example title_filter (Path B regression). The scrapers emit
+// Chinese titles, and scan.mjs runs every local-parser result through buildTitleFilter —
+// so the example title_filter MUST admit Chinese terms or an enabled entry silently
+// yields zero offers. (The fixture e2e calls local-parser.fetch() directly and bypasses
+// this filter, so this scan-level check is the real guard.)
+try {
+  const yaml = (await import('js-yaml')).default;
+  const { buildTitleFilter } = await import(pathToFileURL(join(ROOT, 'scan.mjs')).href);
+  const cfg = yaml.load(readFile('templates/portals.example.yml')) || {};
+  const tf = buildTitleFilter(cfg.title_filter);
+  const chineseTitles = ['算法工程师', '后端工程师', '机器学习工程师'];
+  const dropped = chineseTitles.filter(t => !tf(t));
+  if (dropped.length === 0) {
+    pass('example title_filter admits Chinese scraper titles (算法工程师/后端工程师/…)');
+  } else {
+    fail(`example title_filter drops Chinese titles → ${dropped.join(', ')} (add them to title_filter.positive)`);
+  }
+} catch (e) {
+  fail(`China title_filter regression test crashed: ${e.message}`);
+}
+
 // Reverse-scan SSRF guard: a constructed careers_url must resolve to the ATS's own host.
 try {
   const { entryOnHost } = await import(pathToFileURL(join(ROOT, 'scan-ats-full.mjs')).href);
