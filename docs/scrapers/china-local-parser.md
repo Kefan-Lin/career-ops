@@ -55,9 +55,15 @@ New postings land in `data/pipeline.md`. Then `/career-ops pipeline` to evaluate
 
 - **`[]` every run:** cookie missing/expired, or the search returned nothing. Re-copy
   the cookie (sessions expire), check stderr for the reason.
-- **0 jobs but you see them in the browser:** Boss/猎聘 changed their DOM. Update the
-  selectors at the top of `scripts/scrapers/zhipin-scraper.mjs` /
-  `liepin-scraper.mjs` (they are centralized in the `page.evaluate` block).
+- **0 jobs but you see them in the browser:** two common causes —
+  1. **Title filter.** These scrapers emit **Chinese** titles (e.g. `算法工程师`). Your
+     `title_filter.positive` in `portals.yml` must contain Chinese role terms
+     (`工程师`, `算法工程师`, `后端工程师`, `机器学习`, …) or `scan.mjs` drops every
+     result. The shipped `portals.example.yml` already includes these — keep them if
+     you target China roles.
+  2. **DOM drift.** Boss/猎聘 changed their layout. Update the selectors at the top of
+     `scripts/scrapers/zhipin-scraper.mjs` / `liepin-scraper.mjs` (centralized in the
+     `page.evaluate` block).
 - **Blocked / captcha:** you are scraping too fast or your session is flagged. Slow
   down, re-login, and keep frequency low.
 

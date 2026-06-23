@@ -41,8 +41,9 @@ async function main() {
     });
     const cookies = COOKIE.split(';').map(s => s.trim()).filter(Boolean).map(pair => {
       const i = pair.indexOf('=');
+      if (i < 1) return null; // no '=' or empty name → skip (avoids a corrupted cookie)
       return { name: pair.slice(0, i).trim(), value: pair.slice(i + 1).trim(), domain: '.zhipin.com', path: '/' };
-    }).filter(c => c.name);
+    }).filter(c => c && c.name);
     await context.addCookies(cookies);
     const page = await context.newPage();
     const url = `${BASE}/web/geek/job?query=${encodeURIComponent(KEYWORD)}&city=${encodeURIComponent(CITY)}`;

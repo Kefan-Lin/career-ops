@@ -883,6 +883,27 @@ if (fileExists('docs/scrapers/china-local-parser.md')) {
   fail('docs/scrapers/china-local-parser.md is missing');
 }
 
+// China titles survive the example title_filter (Path B regression). The scrapers emit
+// Chinese titles, and scan.mjs runs every local-parser result through buildTitleFilter —
+// so the example title_filter MUST admit Chinese terms or an enabled entry silently
+// yields zero offers. (The fixture e2e calls local-parser.fetch() directly and bypasses
+// this filter, so this scan-level check is the real guard.)
+try {
+  const yaml = (await import('js-yaml')).default;
+  const { buildTitleFilter } = await import(pathToFileURL(join(ROOT, 'scan.mjs')).href);
+  const cfg = yaml.load(readFile('templates/portals.example.yml')) || {};
+  const tf = buildTitleFilter(cfg.title_filter);
+  const chineseTitles = ['算法工程师', '后端工程师', '机器学习工程师'];
+  const dropped = chineseTitles.filter(t => !tf(t));
+  if (dropped.length === 0) {
+    pass('example title_filter admits Chinese scraper titles (算法工程师/后端工程师/…)');
+  } else {
+    fail(`example title_filter drops Chinese titles → ${dropped.join(', ')} (add them to title_filter.positive)`);
+  }
+} catch (e) {
+  fail(`China title_filter regression test crashed: ${e.message}`);
+}
+
 // Reverse-scan SSRF guard: a constructed careers_url must resolve to the ATS's own host.
 try {
   const { entryOnHost } = await import(pathToFileURL(join(ROOT, 'scan-ats-full.mjs')).href);
