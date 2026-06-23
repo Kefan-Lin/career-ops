@@ -461,6 +461,30 @@ search_queries:
 
 tracked_companies:
 
+  # -- China job boards (local-parser scraper; needs your logged-in cookie) --
+  # Zero LLM tokens. Set ZHIPIN_COOKIE / LIEPIN_COOKIE to your logged-in session and
+  # `npx playwright install chromium`, then enable. Without a cookie the scraper
+  # emits [] (no-op). See docs/scrapers/china-local-parser.md.
+  # ⚠️ ToS: Boss直聘/猎聘 prohibit scraping — self-use, low frequency, no redistribution.
+
+  - name: Boss直聘 AI/Backend
+    careers_url: https://www.zhipin.com/
+    parser:
+      command: node
+      script: scripts/scrapers/zhipin-scraper.mjs
+      args: []
+    enabled: false
+    notes: "Boss直聘 scraper via local-parser. Needs ZHIPIN_COOKIE. Tunable: ZHIPIN_KEYWORD/ZHIPIN_CITY."
+
+  - name: 猎聘 AI/Backend
+    careers_url: https://www.liepin.com/
+    parser:
+      command: node
+      script: scripts/scrapers/liepin-scraper.mjs
+      args: []
+    enabled: false
+    notes: "猎聘 scraper via local-parser. Needs LIEPIN_COOKIE. Tunable: LIEPIN_KEYWORD/LIEPIN_CITY."
+
   # -- AI Labs & LLM providers --
 
   - name: Anthropic

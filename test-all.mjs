@@ -850,6 +850,27 @@ for (const script of ['scripts/scrapers/zhipin-scraper.mjs', 'scripts/scrapers/l
   }
 }
 
+// China local-parser portals example wiring (Path B)
+try {
+  const yaml = (await import('js-yaml')).default;
+  const cfg = yaml.load(readFile('templates/portals.example.yml')) || {};
+  const tracked = Array.isArray(cfg.tracked_companies) ? cfg.tracked_companies : [];
+  const zhi = tracked.find(e => e?.parser?.script === 'scripts/scrapers/zhipin-scraper.mjs');
+  const lie = tracked.find(e => e?.parser?.script === 'scripts/scrapers/liepin-scraper.mjs');
+  if (zhi && zhi.parser.command === 'node' && zhi.enabled === false) {
+    pass('portals example: Boss直聘 local-parser entry wired (node, disabled by default)');
+  } else {
+    fail('portals example: missing Boss直聘 local-parser entry (command:node, enabled:false)');
+  }
+  if (lie && lie.parser.command === 'node' && lie.enabled === false) {
+    pass('portals example: 猎聘 local-parser entry wired (node, disabled by default)');
+  } else {
+    fail('portals example: missing 猎聘 local-parser entry (command:node, enabled:false)');
+  }
+} catch (e) {
+  fail(`China local-parser portals wiring test crashed: ${e.message}`);
+}
+
 // Reverse-scan SSRF guard: a constructed careers_url must resolve to the ATS's own host.
 try {
   const { entryOnHost } = await import(pathToFileURL(join(ROOT, 'scan-ats-full.mjs')).href);
