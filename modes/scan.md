@@ -162,8 +162,9 @@ anti-bot, so the zero-token providers cannot reach them. Discover roles through 
 - **Stale cache:** search-engine snapshots of these portals lag; do not assume a hit
   is live until Playwright confirms it.
 - **Cost:** this path is **not** zero-token — the agent runs WebSearch + Playwright.
-  For zero-token automated scraping with your own logged-in session, see
-  `docs/scrapers/china-local-parser.md` (the local-parser path).
+  For zero-token automated scraping with your own logged-in session, wire your own
+  scraper through the `local-parser` provider (a `parser:` entry in `portals.yml`;
+  see the local-parser examples in `templates/portals.example.yml`).
 
 ## Workflow
 

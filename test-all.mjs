@@ -772,7 +772,7 @@ try {
 // China websearch docs (Path C)
 {
   const sm = fileExists('modes/scan.md') ? readFile('modes/scan.md') : '';
-  if (sm.includes('zhipin.com') && sm.includes('liepin.com') && (sm.includes('Boss直聘') || sm.includes('Boss'))) {
+  if (sm.includes('zhipin.com') && sm.includes('liepin.com') && sm.includes('Boss')) {
     pass('scan.md documents the China (Boss直聘/猎聘) websearch path');
   } else {
     fail('scan.md should document the China (Boss直聘/猎聘) websearch path');
