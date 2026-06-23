@@ -799,6 +799,38 @@ try {
   fail(`local-parser hardening tests crashed: ${e.message}`);
 }
 
+// China local-parser scraper integration (Path B)
+try {
+  const localParser = (await import(pathToFileURL(join(ROOT, 'providers/local-parser.mjs')).href)).default;
+  const fixtureEntry = {
+    name: '示例科技',
+    careers_url: 'https://www.zhipin.com/',
+    parser: { command: 'node', script: 'scripts/scrapers/__fixtures__/mock-china-jobs.mjs' },
+  };
+  const jobs = await localParser.fetch(fixtureEntry);
+
+  if (Array.isArray(jobs) && jobs.length === 2) {
+    pass('china local-parser fixture: fetch() returns 2 normalized jobs');
+  } else {
+    fail(`china local-parser fixture: expected 2 jobs, got ${Array.isArray(jobs) ? jobs.length : typeof jobs}`);
+  }
+
+  const first = jobs[0] || {};
+  if (first.url === 'https://www.zhipin.com/job_detail/abc123.html') {
+    pass('china local-parser fixture: relative url resolved against careers_url');
+  } else {
+    fail(`china local-parser fixture: bad url resolution → ${first.url}`);
+  }
+
+  if (first.company === '示例科技' && (jobs[1] || {}).company === '示例科技') {
+    pass('china local-parser fixture: empty company falls back to entry name');
+  } else {
+    fail(`china local-parser fixture: company fallback incorrect → ${first.company} / ${(jobs[1]||{}).company}`);
+  }
+} catch (e) {
+  fail(`china local-parser fixture test crashed: ${e.message}`);
+}
+
 // Reverse-scan SSRF guard: a constructed careers_url must resolve to the ATS's own host.
 try {
   const { entryOnHost } = await import(pathToFileURL(join(ROOT, 'scan-ats-full.mjs')).href);
