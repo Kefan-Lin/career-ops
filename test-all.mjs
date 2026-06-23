@@ -831,6 +831,25 @@ try {
   fail(`china local-parser fixture test crashed: ${e.message}`);
 }
 
+// China scrapers degrade gracefully without a cookie (no Playwright needed) (Path B)
+for (const script of ['scripts/scrapers/zhipin-scraper.mjs', 'scripts/scrapers/liepin-scraper.mjs']) {
+  try {
+    const out = execFileSync(NODE, [script], {
+      cwd: ROOT, encoding: 'utf8', timeout: 20000,
+      stdio: ['ignore', 'pipe', 'ignore'], // capture stdout only; ignore the stderr warning
+      env: { ...process.env, ZHIPIN_COOKIE: '', LIEPIN_COOKIE: '' },
+    });
+    const parsed = JSON.parse(out);
+    if (Array.isArray(parsed) && parsed.length === 0) {
+      pass(`${script} emits [] without a cookie (graceful no-op, no Playwright)`);
+    } else {
+      fail(`${script} should emit [] without a cookie, got: ${String(out).slice(0, 80)}`);
+    }
+  } catch (e) {
+    fail(`${script} crashed without a cookie: ${e.message}`);
+  }
+}
+
 // Reverse-scan SSRF guard: a constructed careers_url must resolve to the ATS's own host.
 try {
   const { entryOnHost } = await import(pathToFileURL(join(ROOT, 'scan-ats-full.mjs')).href);
