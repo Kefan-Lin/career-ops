@@ -737,6 +737,38 @@ if (
   fail('portals example still points at a bundled Cohere parser');
 }
 
+// China websearch discovery entries (Path C)
+try {
+  const yaml = (await import('js-yaml')).default;
+  const cfg = yaml.load(readFile('templates/portals.example.yml')) || {};
+  const tracked = Array.isArray(cfg.tracked_companies) ? cfg.tracked_companies : [];
+  const findByHost = (host) => tracked.find(e =>
+    typeof e?.careers_url === 'string' && e.careers_url.includes(host) && e.scan_method === 'websearch');
+
+  const boss = findByHost('zhipin.com');
+  const lp = findByHost('liepin.com');
+
+  if (boss && typeof boss.scan_query === 'string' && boss.scan_query.trim().length > 0 && boss.scan_query.includes('zhipin.com')) {
+    pass('portals example: Boss直聘 websearch entry present with a site:zhipin.com scan_query');
+  } else {
+    fail('portals example: missing a Boss直聘 (zhipin.com) websearch entry with a scan_query');
+  }
+
+  if (lp && typeof lp.scan_query === 'string' && lp.scan_query.trim().length > 0 && lp.scan_query.includes('liepin.com')) {
+    pass('portals example: 猎聘 websearch entry present with a site:liepin.com scan_query');
+  } else {
+    fail('portals example: missing a 猎聘 (liepin.com) websearch entry with a scan_query');
+  }
+
+  if (boss && boss.enabled === false && lp && lp.enabled === false) {
+    pass('portals example: China websearch entries are disabled by default');
+  } else {
+    fail('portals example: China websearch entries must be enabled:false by default');
+  }
+} catch (e) {
+  fail(`China websearch entries test crashed: ${e.message}`);
+}
+
 // Security hardening: command allowlist, in-repo script containment, careers_url/company validation.
 try {
   const localParser = (await import(pathToFileURL(join(ROOT, 'providers/local-parser.mjs')).href)).default;
